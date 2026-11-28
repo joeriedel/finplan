@@ -53,6 +53,7 @@ func TestNoFormatStringCalls(t *testing.T) {
 	}
 }
 
+// parseEmbedded parses the named embedded source file, so the check reads the same bytes the test binary was built from.
 func parseEmbedded(fset *token.FileSet, name string) (*ast.File, error) {
 	src, err := packageSources.ReadFile(name)
 	if err != nil {
