@@ -5,9 +5,11 @@ package ops
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/joeriedel/finplan/internal/demodata"
@@ -18,20 +20,70 @@ import (
 
 const presetName = "Base view"
 
-// seed returns a store holding the Family record and a view preset that pins a line under demodata.ProjBase, and the record loaded from it.
+var (
+	seedOnce sync.Once
+	seedDir  string
+	seedFile string
+	seedErr  error
+)
+
+// TestMain removes the shared seeded database, if a test made it.
+func TestMain(m *testing.M) {
+	code := m.Run()
+	if seedDir != "" {
+		os.RemoveAll(seedDir)
+	}
+	os.Exit(code)
+}
+
+// seedShared builds, once per test run, a database holding the Family record and a view preset that pins a line under demodata.ProjBase, and closes it so the file is complete.
+func seedShared() error {
+	var err error
+	if seedDir, err = os.MkdirTemp("", "finplan-ops-seed-"); err != nil {
+		return err
+	}
+	seedFile = filepath.Join(seedDir, "ops.db")
+	st, err := store.Open(seedFile)
+	if err != nil {
+		return err
+	}
+	if err := st.Save(demodata.Family()); err != nil {
+		st.Close()
+		return err
+	}
+	l := graph.NewLines(demodata.ProjBase)
+	l.Add(demodata.NetWorth, true, demodata.ProjBase, graph.RGB(1))
+	p := graph.Capture(presetName, l, 0, 1)
+	body, err := graph.EncodePreset(p)
+	if err == nil {
+		err = st.PutPreset(p.Name, graph.PresetFormat, body)
+	}
+	if cerr := st.Close(); err == nil {
+		err = cerr
+	}
+	return err
+}
+
+// seed returns a private copy of the shared seeded database (the Family record and a view preset that pins a line under demodata.ProjBase), opened, and the record loaded from it.
 func seed(t *testing.T) (*store.Store, *model.Record) {
 	t.Helper()
-	st, err := store.Open(filepath.Join(t.TempDir(), "ops.db"))
+	seedOnce.Do(func() { seedErr = seedShared() })
+	if seedErr != nil {
+		t.Fatal(seedErr)
+	}
+	data, err := os.ReadFile(seedFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "ops.db")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	if err := st.Save(demodata.Family()); err != nil {
-		t.Fatal(err)
-	}
-	l := graph.NewLines(demodata.ProjBase)
-	l.Add(demodata.NetWorth, true, demodata.ProjBase, graph.RGB(1))
-	putPreset(t, st, graph.Capture(presetName, l, 0, 1))
 	rec, err := st.Load()
 	if err != nil {
 		t.Fatal(err)

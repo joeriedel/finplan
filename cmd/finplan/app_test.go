@@ -36,11 +36,7 @@ func TestOpenDemo(t *testing.T) {
 }
 
 func TestLoadPresetsSkipsUndecodable(t *testing.T) {
-	st, cleanup, err := openDemo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cleanup()
+	st := seededStore(t)
 	if err := st.PutPreset("future", graph.PresetFormat+1, []byte("{}")); err != nil {
 		t.Fatal(err)
 	}
@@ -54,11 +50,7 @@ func TestLoadPresetsSkipsUndecodable(t *testing.T) {
 }
 
 func TestPresetsSurviveRestart(t *testing.T) {
-	st, cleanup, err := openDemo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cleanup()
+	st := seededStore(t)
 	a, err := newApp(st, true)
 	if err != nil {
 		t.Fatal(err)
@@ -77,11 +69,7 @@ func TestPresetsSurviveRestart(t *testing.T) {
 }
 
 func TestReloadKeepsView(t *testing.T) {
-	st, cleanup, err := openDemo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cleanup()
+	st := seededStore(t)
 	a, err := newApp(st, true)
 	if err != nil {
 		t.Fatal(err)
@@ -120,11 +108,7 @@ func TestReloadKeepsView(t *testing.T) {
 }
 
 func TestReloadRemapsSelectionAndBands(t *testing.T) {
-	st, cleanup, err := openDemo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cleanup()
+	st := seededStore(t)
 	a, err := newApp(st, true)
 	if err != nil {
 		t.Fatal(err)
@@ -147,11 +131,7 @@ func TestReloadRemapsSelectionAndBands(t *testing.T) {
 }
 
 func TestReloadFromEmptyRecordUsesDefaults(t *testing.T) {
-	st, cleanup, err := openDemo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cleanup()
+	st := seededStore(t)
 	a, err := newApp(st, true)
 	if err != nil {
 		t.Fatal(err)
@@ -167,11 +147,7 @@ func TestReloadFromEmptyRecordUsesDefaults(t *testing.T) {
 }
 
 func TestReloadReportsProblemsOnce(t *testing.T) {
-	st, cleanup, err := openDemo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cleanup()
+	st := seededStore(t)
 	if err := st.PutPreset("broken", graph.PresetFormat, []byte("{")); err != nil {
 		t.Fatal(err)
 	}

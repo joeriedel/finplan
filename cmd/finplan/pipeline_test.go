@@ -332,11 +332,7 @@ func TestPipelineBreakdownEvictionKeepsWanted(t *testing.T) {
 
 // After a landing the loop redraws once for it and then goes idle, whichever tab is shown, and the Graph still refits when it is next drawn.
 func TestPipelineLandingDoesNotKeepIdleLoopHot(t *testing.T) {
-	st, cleanup, err := openDemo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cleanup()
+	st := seededStore(t)
 	a, err := newApp(st, true)
 	if err != nil {
 		t.Fatal(err)
@@ -358,11 +354,7 @@ func TestPipelineLandingDoesNotKeepIdleLoopHot(t *testing.T) {
 
 // A breakdown that lands while no input follows is redrawn for once, then the loop goes idle.
 func TestPipelineBreakdownLandingRedrawsOnce(t *testing.T) {
-	st, cleanup, err := openDemo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer cleanup()
+	st := seededStore(t)
 	a, err := newApp(st, true)
 	if err != nil {
 		t.Fatal(err)

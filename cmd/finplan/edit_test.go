@@ -17,11 +17,7 @@ import (
 
 func demoApp(t *testing.T) *app {
 	t.Helper()
-	st, cleanup, err := openDemo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(cleanup)
+	st := seededStore(t)
 	a, err := newApp(st, true)
 	if err != nil {
 		t.Fatal(err)

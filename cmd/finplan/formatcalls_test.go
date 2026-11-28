@@ -4,13 +4,19 @@
 package main
 
 import (
+	"embed"
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"path/filepath"
+	"io/fs"
 	"strings"
 	"testing"
 )
+
+// packageSources holds the package's Go files. They are embedded, not opened by path, so that Go's test cache keys on their content: a fresh checkout changes modification times but not content.
+//
+//go:embed *.go
+var packageSources embed.FS
 
 // formatStringCalls are the imgui calls whose first argument is a printf format string; text from the user, such as "4%", would corrupt it. Draw text with disabledText, wrappedText, bulletText, tooltipText or TextUnformatted instead.
 var formatStringCalls = map[string]bool{
@@ -19,7 +25,7 @@ var formatStringCalls = map[string]bool{
 }
 
 func TestNoFormatStringCalls(t *testing.T) {
-	files, err := filepath.Glob("*.go")
+	files, err := fs.Glob(packageSources, "*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +34,7 @@ func TestNoFormatStringCalls(t *testing.T) {
 		if strings.HasSuffix(f, "_test.go") {
 			continue
 		}
-		tree, err := parser.ParseFile(fset, f, nil, 0)
+		tree, err := parseEmbedded(fset, f)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -45,4 +51,12 @@ func TestNoFormatStringCalls(t *testing.T) {
 			return true
 		})
 	}
+}
+
+func parseEmbedded(fset *token.FileSet, name string) (*ast.File, error) {
+	src, err := packageSources.ReadFile(name)
+	if err != nil {
+		return nil, err
+	}
+	return parser.ParseFile(fset, name, src, 0)
 }

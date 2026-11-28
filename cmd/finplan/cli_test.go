@@ -551,13 +551,7 @@ func userVersion(t *testing.T, path string) int {
 
 func seededFile(t *testing.T) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "seed.db")
-	st, err := seedDemo(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	st.Close()
-	return path
+	return seededCopy(t)
 }
 
 func TestCLIReadsLeaveDatabaseAlone(t *testing.T) {
